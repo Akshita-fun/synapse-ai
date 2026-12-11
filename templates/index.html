@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Synapse | Repository Health Checker</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+    <aside class="sidebar">
+        <div class="brand">◈ SYNAPSE</div>
+        <p class="side-label">WORKSPACE</p>
+        <div class="side-active">▦ &nbsp; Repository Overview</div>
+        <div class="side-item">⌕ &nbsp; Health Analysis</div>
+        <div class="side-item">⚙ &nbsp; Review Insights</div>
+        <div class="side-bottom">
+            HEALTH REPO CHECKER<br>
+            <span>Hackathon Edition · v2.0</span>
+        </div>
+    </aside>
+
+    <main class="main">
+
+        <header>
+            <div>
+                <p class="eyebrow">SMART REPOSITORY ANALYSIS</p>
+                <h1>Repository Health Checker</h1>
+                <p class="subtitle">
+                    Understand a project's health before diving into its code.
+                </p>
+            </div>
+            <div class="status"><span></span> LOCAL SCANNER</div>
+        </header>
+
+        <section class="scan-panel">
+            <div>
+                <p class="eyebrow">NEW ANALYSIS</p>
+                <h2>Scan a repository</h2>
+                <p>Enter the local folder path you want to inspect.</p>
+            </div>
+
+            <form method="POST">
+                <input
+                    type="text"
+                    name="folder"
+                    placeholder="Example: D:\Projects\my-repository"
+                    value="{{ folder }}"
+                    required
+                >
+                <button type="submit">Run Scan &nbsp; →</button>
+            </form>
+
+            {% if error %}
+                <p class="error">{{ error }}</p>
+            {% endif %}
+        </section>
+
+        {% if findings %}
+
+        <div class="result-heading">
+            <div>
+                <p class="eyebrow">ANALYSIS REPORT</p>
+                <h2>{{ findings.folder_name }}</h2>
+                <p class="subtitle">{{ findings.folder_path }}</p>
+            </div>
+            <span class="result-tag">SCAN COMPLETE</span>
+        </div>
+
+        <section class="metrics">
+            <div class="metric">
+                <p>Total Findings</p>
+                <h2>{{ findings.total_findings }}</h2>
+                <span>Items requiring review</span>
+            </div>
+
+            <div class="metric">
+                <p>Critical Issues</p>
+                <h2 class="critical-text">{{ findings.critical_count }}</h2>
+                <span>Highest priority</span>
+            </div>
+
+            <div class="metric">
+                <p>High Priority</p>
+                <h2 class="high-text">{{ findings.high_count }}</h2>
+                <span>Needs attention</span>
+            </div>
+
+            <div class="metric">
+                <p>Regular Files</p>
+                <h2>{{ findings.sizes.regular_count }}</h2>
+                <span>Files discovered</span>
+            </div>
+        </section>
+
+        <section class="panel priority-panel">
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow">SMART RECOMMENDATIONS</p>
+                    <h3>What should you review first?</h3>
+                </div>
+                <span class="result-tag">PRIORITY ANALYSIS</span>
+            </div>
+
+            <p class="summary-text">
+                {{ findings.review_note.summary }}
+            </p>
+
+            <div class="next-action">
+                <strong>Suggested next action</strong>
+                <p>{{ findings.review_note.next_action }}</p>
+            </div>
+
+            {% if findings.priorities %}
+                <div class="finding-list">
+                    {% for item in findings.priorities %}
+                    <article class="finding-card">
+                        <div class="finding-top">
+                            <span class="priority-badge {{ item.priority|lower }}">
+                                {{ item.priority }}
+                            </span>
+                            <span class="finding-number">
+                                Finding {{ loop.index }}
+                            </span>
+                        </div>
+
+                        <h4>{{ item.title }}</h4>
+                        <p class="finding-evidence">{{ item.evidence }}</p>
+
+                        <div class="recommendation">
+                            <strong>Recommended action</strong>
+                            <p>{{ item.recommendation }}</p>
+                        </div>
+                    </article>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p class="good">No review findings generated.</p>
+            {% endif %}
+        </section>
+
+        <section class="details-grid">
+
+            <div class="panel">
+                <h3>Root Documentation</h3>
+
+                {% for label, item in [
+                    ("README", findings.root.readme),
+                    ("LICENSE", findings.root.license),
+                    (".gitignore", findings.root.gitignore)
+                ] %}
+                <div class="check-row">
+                    <span>{{ label }}</span>
+                    {% if item %}
+                        <span class="good">✓ Found</span>
+                    {% else %}
+                        <span class="missing">✕ Missing</span>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+
+            <div class="panel">
+                <h3>Test Discovery</h3>
+
+                <div class="check-row">
+                    <span>Tests detected</span>
+                    {% if findings.tests.found %}
+                        <span class="good">✓ Yes</span>
+                    {% else %}
+                        <span class="missing">✕ Not detected</span>
+                    {% endif %}
+                </div>
+
+                <div class="check-row">
+                    <span>Test files</span>
+                    <strong>{{ findings.tests.test_files|length }}</strong>
+                </div>
+
+                <div class="check-row">
+                    <span>Test folders</span>
+                    <strong>{{ findings.tests.test_folders|length }}</strong>
+                </div>
+
+                <div class="check-row">
+                    <span>Test configurations</span>
+                    <strong>{{ findings.tests.test_configs|length }}</strong>
+                </div>
+
+                {% for item in findings.tests.test_files %}
+                    <p class="file-path">✓ {{ item }}</p>
+                {% endfor %}
+
+                {% for item in findings.tests.test_configs %}
+                    <p class="file-path">⚙ {{ item }}</p>
+                {% endfor %}
+
+                {% if not findings.tests.found %}
+                    <p class="muted-note">
+                        No recognizable test structure was detected.
+                    </p>
+                {% endif %}
+            </div>
+
+            <div class="panel">
+                <h3>File Size Analysis</h3>
+
+                <div class="check-row">
+                    <span>Largest file</span>
+                    <strong>{{ findings.sizes.largest }} bytes</strong>
+                </div>
+
+                <div class="check-row">
+                    <span>Total file size</span>
+                    <strong>{{ findings.sizes.on_disk }} bytes</strong>
+                </div>
+
+                <div class="check-row">
+                    <span>Large files</span>
+                    <strong>{{ findings.sizes.over_limit|length }}</strong>
+                </div>
+
+                <div class="check-row">
+                    <span>Empty files</span>
+                    <strong>{{ findings.sizes.empty|length }}</strong>
+                </div>
+
+                {% for item in findings.sizes.over_limit %}
+                    <p class="file-path">⚠ {{ item.relative }} — {{ item.length }} bytes</p>
+                {% endfor %}
+
+                {% for item in findings.sizes.empty %}
+                    <p class="file-path">○ Empty: {{ item.relative }}</p>
+                {% endfor %}
+            </div>
+
+            <div class="panel">
+                <h3>Environment File Review</h3>
+
+                <div class="check-row">
+                    <span>Git HEAD available</span>
+                    <strong>
+                        {{ "Yes" if findings.env.revision.available else "No" }}
+                    </strong>
+                </div>
+
+                <div class="check-row">
+                    <span>On disk only</span>
+                    <strong>{{ findings.env.on_disk_only|length }}</strong>
+                </div>
+
+                <div class="check-row">
+                    <span>Committed and on disk</span>
+                    <strong>{{ findings.env.both|length }}</strong>
+                </div>
+
+                <div class="check-row">
+                    <span>Committed only</span>
+                    <strong>{{ findings.env.committed_only|length }}</strong>
+                </div>
+
+                {% for item in findings.env.both %}
+                    <p class="file-path">⚠ Both: {{ item }}</p>
+                {% endfor %}
+
+                {% for item in findings.env.on_disk_only %}
+                    <p class="file-path">On disk: {{ item }}</p>
+                {% endfor %}
+
+                {% for item in findings.env.committed_only %}
+                    <p class="file-path">In Git HEAD: {{ item }}</p>
+                {% endfor %}
+            </div>
+
+            <div class="panel">
+                <h3>Repository Scan Coverage</h3>
+
+                <div class="check-row">
+                    <span>Folders opened</span>
+                    <strong>{{ findings.inventory.folders_read }}</strong>
+                </div>
+
+                <div class="check-row">
+                    <span>Ignored folders</span>
+                    <strong>{{ findings.inventory.ignored_folders|length }}</strong>
+                </div>
+
+                <div class="check-row">
+                    <span>Skipped links</span>
+                    <strong>{{ findings.inventory.skipped_links|length }}</strong>
+                </div>
+
+                <div class="check-row">
+                    <span>Skipped special entries</span>
+                    <strong>{{ findings.inventory.skipped_special|length }}</strong>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h3>Priority Breakdown</h3>
+
+                <div class="check-row">
+                    <span>Critical</span>
+                    <strong class="critical-text">{{ findings.critical_count }}</strong>
+                </div>
+
+                <div class="check-row">
+                    <span>High</span>
+                    <strong class="high-text">{{ findings.high_count }}</strong>
+                </div>
+
+                <div class="check-row">
+                    <span>Medium</span>
+                    <strong>{{ findings.medium_count }}</strong>
+                </div>
+
+                <div class="check-row">
+                    <span>Low</span>
+                    <strong>{{ findings.low_count }}</strong>
+                </div>
+            </div>
+
+        </section>
+
+        {% if findings.inventory.problems %}
+        <section class="panel problems">
+            <h3>Scan Warnings</h3>
+            {% for problem in findings.inventory.problems %}
+                <p class="file-path">
+                    {{ problem.relative }} — {{ problem.operation }}:
+                    {{ problem.reason }}
+                </p>
+            {% endfor %}
+        </section>
+        {% endif %}
+
+        <section class="panel review-copy">
+            <p class="eyebrow">READY-TO-USE REVIEW NOTE</p>
+            <h3>Share these findings with your teammate</h3>
+
+            <textarea id="reviewNote" readonly>{{ findings.review_note.summary }}
+
+Suggested next action:
+{{ findings.review_note.next_action }}
+
+{% for item in findings.priorities %}
+[{{ item.priority }}] {{ item.title }}
+Evidence: {{ item.evidence }}
+Recommendation: {{ item.recommendation }}
+
+{% endfor %}</textarea>
+
+            <button type="button" onclick="copyReviewNote()">
+                Copy Review Note
+            </button>
+            <span id="copyStatus" class="muted-note"></span>
+        </section>
+
+        {% else %}
+
+        <section class="welcome">
+            <div class="welcome-icon">◈</div>
+            <h2>Your repository dashboard is ready.</h2>
+            <p>
+                Enter a folder path above and run your first scan
+                to discover repository health insights.
+            </p>
+        </section>
+
+        {% endif %}
+
+        <footer>
+            SYNAPSE · HEALTH REPO CHECKER · LOCAL DEVELOPMENT
+        </footer>
+
+    </main>
+
+    <script>
+        function copyReviewNote() {
+            const note = document.getElementById("reviewNote");
+            const status = document.getElementById("copyStatus");
+
+            navigator.clipboard.writeText(note.value)
+                .then(() => {
+                    status.textContent = "✓ Copied successfully!";
+                })
+                .catch(() => {
+                    note.select();
+                    document.execCommand("copy");
+                    status.textContent = "✓ Copied!";
+                });
+        }
+    </script>
+
+</body>
+</html>

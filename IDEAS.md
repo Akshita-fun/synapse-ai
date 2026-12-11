@@ -1,0 +1,5 @@
+- Point me to the first thing worth reviewing.
+- Could it tell if a project has tests?
+- Something I can paste into a review comment.
+- A nicer way to send the report to a teammate.
+- Need to think about how far into a folder this should go.
